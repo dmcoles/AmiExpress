@@ -1838,6 +1838,7 @@ PROC telnetSend(string:PTR TO CHAR, putlen)
   IF (i<>c)
     e:=Errno()
     IF (((e=EWOULDBLOCK1) OR (e=EWOULDBLOCK2) OR (e=ENOBUFS))=FALSE)
+      IF binaryRaw=FALSE THEN Dispose(buf2)
       RETURN
     ELSE
       IF i=-1 THEN i:=0
@@ -4621,6 +4622,14 @@ PROC runDoor(cmd,type,command,tooltype,params,resident,doorTrap,privcmd,pri=0,st
       WHILE(doormsg:=GetMsg(mp))
         doormsg.carrier:=FALSE
         msgcmd:=doormsg.command
+
+        StringF(tempstring,'msg request: \d',msgcmd)
+        debugLog(LOG_DEBUG,tempstring)
+        StringF(tempstring,'data: \d',doormsg.data)
+        debugLog(LOG_DEBUG,tempstring)
+        StringF(tempstring,'string: \s',doormsg.string)
+        debugLog(LOG_DEBUG,tempstring)
+
         SELECT msgcmd
           CASE PG_SHUTDOWN
             ReplyMsg(doormsg)
@@ -4648,7 +4657,7 @@ PROC runDoor(cmd,type,command,tooltype,params,resident,doorTrap,privcmd,pri=0,st
           CASE PG_PM
             aePuts(doormsg.string)
             IF(lineInput('','',doormsg.data,doorTimeout,tempstring)<0)
-               doormsg.carrier:=TRUE
+               doormsg.carrier:=1
             ELSE
                doormsg.carrier:=FALSE
             ENDIF
@@ -4656,17 +4665,17 @@ PROC runDoor(cmd,type,command,tooltype,params,resident,doorTrap,privcmd,pri=0,st
           CASE PG_SC
             aePuts(doormsg.string);
             IF(lineInput('','',doormsg.data,doorTimeout,tempstring)<0)
-              doormsg.carrier:=TRUE
+              doormsg.carrier:=1
             ELSE
               doormsg.carrier:=FALSE
             ENDIF
             AstrCopy(doormsg.string,tempstring,80)
           CASE PG_HK
             lineCount:=0
-            aePuts(msg.string)
+            aePuts(doormsg.string)
             ch:=readChar(doorTimeout)
             IF (ch<0)
-              doormsg.carrier:=TRUE
+              doormsg.carrier:=1
             ELSE
               doormsg.carrier:=FALSE
             ENDIF
