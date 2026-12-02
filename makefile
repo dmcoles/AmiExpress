@@ -136,16 +136,16 @@ dist:					ACP express5 jsonImport icon2cfg qwk ftn axSetupTool axUserEditor
 							Copy icon2cfg Rel/AmiExpress/AmiExpress/Utils/
 							Copy icon2cfg Rel/AmiExpress/AmiExpress/Utils/
 							Copy axSetupTool/axSetupTool Rel/AmiExpress/AmiExpress/Utils/
-							Copy axSetupTool/axUserEditor Rel/AmiExpress/AmiExpress/Utils/
+							Copy axUserEditor/axUserEditor Rel/AmiExpress/AmiExpress/Utils/
 							Copy qwk Rel/AmiExpress/AmiExpress/Utils/
 							Copy ftn Rel/AmiExpress/AmiExpress/Utils/
-							Copy deployment/Install\ Ami-Express Rel/
-							Copy deployment/Install\ Ami-Express.info Rel/
+							Copy deployment/Install?Ami-Express Rel/
+							Copy deployment/Install?Ami-Express.info Rel/
 							Copy deployment/File_Id.Diz Rel/
 							Copy deployment/read_me.txt Rel/
-							Lha -r a t:Amix561.lha Rel/
-							Copy t:Amix561.lha Rel/
-							-delete t:Amix561.lha
-							join deployment/read_me.hdr deployment/read_me.txt TO Rel/Amix561.readme
+							Lha -r a t:Amix570.lha Rel/
+							Copy t:Amix570.lha Rel/
+							-delete t:Amix570.lha
+							join deployment/read_me.hdr deployment/read_me.txt TO Rel/Amix570.readme
 
 .PHONY: 			expversion.e acpversion.e axSetupTool

@@ -1,8 +1,8 @@
 ; Ami-Express
 ; $VER: Ami-Express 1.0 (09.08.2023)
 
-(set #appver "v5.6.0")
-(set #appyear "2018-2023")
+(set #appver "v5.7.0")
+(set #appyear "2018-2026")
 
 (complete 0)
 (set @app-name "Ami-Express")

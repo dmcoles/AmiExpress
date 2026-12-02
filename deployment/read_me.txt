@@ -5,7 +5,7 @@
 |//     l__¡   \\_¡¡   \\!___  ¬\_.  \  ¡ l__¡  ¯¬\__  ¬\    \\    \\     \\|
 /         ¬l____/¬'l____/: ¬l___/ l___\ !   ¬l____/¬l___/_____/_____/       \
 |                      ·                 ·                                  |
-| Version 5.6.1                                                             |
+| Version 5.7.0                                                             |
 |                                                                           |
 | Ami-Express was a BBS System that ran on the Commodore Amiga series of    |
 | computers and was developed by Lightspeed Technologies in the 1990s.      |
@@ -78,6 +78,9 @@
 |                                                                           |
 | Version History                                                           |
 |                                                                           |
+| 5.7.0 02 Dec 2026                                                         |
+|       * Multiple simultaneous ftp connections                             |
+|       * Mui based user editor                                             |
 | 5.6.1 01 Mar 2024                                                         |
 |       * Some fixes to resolve issues when running on 68000                |
 |       * Added support for conf NDIRS setting in the configuration editor  |
