@@ -7371,9 +7371,9 @@ PROC toggleStatusDisplay()
   ENDIF
 
   IF checkToolTypeExists(TOOLTYPE_NODE,node,'SHOW_CACHE_STATS')
-    sz:=37
+    sz:=38
   ELSE
-    sz:=27
+    sz:=28
   ENDIF
 
   IF pub
