@@ -1725,6 +1725,65 @@ EXPORT PROC hydra_init(hyd: PTR TO hydra_t,want_options,nooriginator,hdxsession,
     hyd.lasttimer:=0
 ENDPROC
 
+PROC hydraProcessTxState(hyd:PTR TO hydra_t)
+  DEF s[255]:STRING
+    SELECT hyd.txstate
+          /*---------------------------------------------------*/
+          CASE HTX_START
+            IF (hyd.rxstate = HRX_FINFO)
+              hyd.txtimer:=0
+              hyd.txretries:=0
+              hyd.txstate:=HTX_INIT
+            ENDIF
+          CASE HTX_SWAIT
+            IF (hyd.rxstate = HRX_FINFO)
+              hyd.txtimer:=0
+              hyd.txretries:=0
+              hyd.txstate:=HTX_INIT
+            ENDIF
+
+          /*---------------------------------------------------*/
+          CASE HTX_RINIT
+            IF (hyd.rxstate = HRX_FINFO)
+               hyd.txtimer:=0
+               hyd.txretries:=0
+               hyd.txstate:=HTX_FINFO;
+            ENDIF
+
+          /*---------------------------------------------------*/
+          CASE HTX_XDATA
+            IF (hyd.rxstate AND hyd.hdxlink)
+              StringF(s,'*HYDRA: \s',HDXMSG)
+              dologmessage(hyd,3,s)
+              hydra_devsend(hyd,'MSG',HDXMSG,StrLen(HDXMSG))
+
+              hyd.txtimer:=time()+H_IDLE
+              hyd.txstate:=HTX_XWAIT
+            ENDIF
+
+          /*---------------------------------------------------*/
+          CASE HTX_XWAIT
+            IF (hyd.rxstate=0)
+               hyd.txtimer:=0
+               hyd.txretries:=0
+               hyd.txstate:=HTX_XDATA
+            ENDIF
+
+          /*---------------------------------------------------*/
+          CASE HTX_REND
+            IF ((hyd.rxstate=0) AND (hyd.devtxstate=0))
+               /* special for chat, braindead will protect */
+               IF (hyd.chattimer > 0) THEN JUMP brk4
+               IF (hyd.chattimer = 0) THEN hyd.chattimer:=-3
+
+               hyd.txtimer:=0
+               hyd.txretries:=0
+               hyd.txstate:=HTX_END
+            ENDIF
+
+          /*---------------------------------------------------*/
+   ENDSELECT/*switch(txstate)*/
+ENDPROC
 
 PROC hydra(hyd:PTR TO hydra_t,txpathname:PTR TO CHAR,txalias:PTR TO CHAR)
   DEF res,pkttype,i,revstamp
@@ -2636,62 +2695,7 @@ PROC hydra(hyd:PTR TO hydra_t,txpathname:PTR TO CHAR,txalias:PTR TO CHAR)
                  ->ENDSELECT/*switch(pkttype)*/
 brk5:
                  /*----------------------------------------------------------*/
-                  SELECT hyd.txstate
-                        /*---------------------------------------------------*/
-                        CASE HTX_START
-                          IF (hyd.rxstate = HRX_FINFO)
-                            hyd.txtimer:=0
-                            hyd.txretries:=0
-                            hyd.txstate:=HTX_INIT
-                          ENDIF
-                        CASE HTX_SWAIT
-                          IF (hyd.rxstate = HRX_FINFO)
-                            hyd.txtimer:=0
-                            hyd.txretries:=0
-                            hyd.txstate:=HTX_INIT
-                          ENDIF
-
-                        /*---------------------------------------------------*/
-                        CASE HTX_RINIT
-                          IF (hyd.rxstate = HRX_FINFO)
-                             hyd.txtimer:=0
-                             hyd.txretries:=0
-                             hyd.txstate:=HTX_FINFO;
-                          ENDIF
-
-                        /*---------------------------------------------------*/
-                        CASE HTX_XDATA
-                          IF (hyd.rxstate AND hyd.hdxlink)
-                            StringF(s,'*HYDRA: \s',HDXMSG)
-                            dologmessage(hyd,3,s)
-                            hydra_devsend(hyd,'MSG',HDXMSG,StrLen(HDXMSG))
-
-                            hyd.txtimer:=time()+H_IDLE
-                            hyd.txstate:=HTX_XWAIT
-                          ENDIF
-
-                        /*---------------------------------------------------*/
-                        CASE HTX_XWAIT
-                          IF (hyd.rxstate=0)
-                             hyd.txtimer:=0
-                             hyd.txretries:=0
-                             hyd.txstate:=HTX_XDATA
-                          ENDIF
-
-                        /*---------------------------------------------------*/
-                        CASE HTX_REND
-                          IF ((hyd.rxstate=0) AND (hyd.devtxstate=0))
-                             /* special for chat, braindead will protect */
-                             IF (hyd.chattimer > 0) THEN JUMP brk4
-                             IF (hyd.chattimer = 0) THEN hyd.chattimer:=-3
-
-                             hyd.txtimer:=0
-                             hyd.txretries:=0
-                             hyd.txstate:=HTX_END
-                          ENDIF
-
-                        /*---------------------------------------------------*/
-                 ENDSELECT/*switch(txstate)*/
+                  hydraProcessTxState(hyd)
 brk4:
           ENDIF/*while(txstate&&pkttype)*/
           
