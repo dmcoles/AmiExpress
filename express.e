@@ -7371,9 +7371,9 @@ PROC toggleStatusDisplay()
   ENDIF
 
   IF checkToolTypeExists(TOOLTYPE_NODE,node,'SHOW_CACHE_STATS')
-    sz:=38
+    sz:=32
   ELSE
-    sz:=28
+    sz:=24
   ENDIF
 
   IF pub
@@ -7393,6 +7393,7 @@ PROC toggleStatusDisplay()
 
   IF(dStatBar)
     dStatBar:=0
+    sz:=windowStat.height
     closeAEStats()
     MoveWindow(window,0,-sz)
     SizeWindow(window,0,sz)
@@ -7416,7 +7417,7 @@ PROC toggleStatusDisplay()
          WA_LEFT,window.leftedge,
          WA_TOP,window.topedge,
          WA_WIDTH,sopt.width,
-         WA_HEIGHT,sz,
+         WA_INNERHEIGHT,sz,
          WA_DETAILPEN,dp,
          WA_BLOCKPEN,bp,
          WA_IDCMP,IDCMP_MENUPICK,
@@ -7428,7 +7429,7 @@ PROC toggleStatusDisplay()
          WA_LEFT,0,
          WA_TOP,screen.wbortop+screen.font.ysize-1,
          WA_WIDTH,640,
-         WA_HEIGHT,sz,
+         WA_INNERHEIGHT,sz,
          WA_DETAILPEN,dp,
          WA_BLOCKPEN,bp,
          WA_IDCMP,IDCMP_MENUPICK,
@@ -7439,6 +7440,7 @@ PROC toggleStatusDisplay()
 
     IF(( windowStat:=OpenWindowTagList(NIL,tags))<>NIL)
 
+      sz:=windowStat.height
       dStatBar:=1
       SizeWindow(window,0,-sz)
       MoveWindow(window,0,sz)

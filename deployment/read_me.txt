@@ -78,9 +78,9 @@
 |                                                                           |
 | Version History                                                           |
 |                                                                           |
-| 5.7.0 02 Dec 2026                                                         |
-|       * Multiple simultaneous ftp connections                             |
-|       * Mui based user editor                                             |
+| 5.7.0 03 Dec 2026                                                         |
+|       * Multiple simultaneous ftp connections, MUI based user editor      |
+|       * New message list viewer, CLI door support                         |
 | 5.6.1 01 Mar 2024                                                         |
 |       * Some fixes to resolve issues when running on 68000                |
 |       * Added support for conf NDIRS setting in the configuration editor  |

@@ -5,7 +5,7 @@ releaseoptions=IGNORECACHE OPTI SHOWFNAME
 compiler=EVO
 expprogramname=AmiExpress
 acpprogramname=ACP
-version=5.7.0-dev
+version=5.7.0
 
 ifeq ($(build),release)
 options=$(releaseoptions)
