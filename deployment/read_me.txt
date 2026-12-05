@@ -78,7 +78,7 @@
 |                                                                           |
 | Version History                                                           |
 |                                                                           |
-| 5.7.0 03 Dec 2026                                                         |
+| 5.7.0 05 Dec 2026                                                         |
 |       * Multiple simultaneous ftp connections, MUI based user editor      |
 |       * New message list viewer, CLI door support                         |
 | 5.6.1 01 Mar 2024                                                         |
