@@ -2,6 +2,8 @@
   MODULE 'dos/dos','dos/dostags','dos/datetime'
   MODULE '*stringlist','*axobjects'
 
+#date verstring '$VER: FTN 1.2.0-dev (%d.%aM.%y %h:%n)\0' 
+
 #ifndef EVO_3_4_0
   FATAL 'This should only be compiled with E-VO Amiga E Compiler'
 #endif
@@ -34,6 +36,8 @@ PROC exec(fileName:PTR TO CHAR)
     WriteF('Error executing \s\n\n',fileName)
   ENDIF
 ENDPROC r
+
+CHAR verstring
 
 PROC replacestr(sourcestring,searchtext,replacetext)
   DEF newstring,tempstring,oldpos, pos,len
@@ -103,7 +107,6 @@ ENDPROC
 PROC createMessagePacket(originNode,destNode,originNet,destNet,originZone,destZone,originPoint,destPoint,attr,cost,packetPass:PTR TO CHAR,msgPktFileHandle, srcFilename:PTR TO CHAR,confId:PTR TO CHAR,tearLine:PTR TO CHAR, originLine:PTR TO CHAR,tzOffset:PTR TO CHAR,netMail,floFilename:PTR TO CHAR)
   DEF fh2
   DEF tempStr[255]:STRING
-  DEF tempStr2[255]:STRING
   DEF fromName[255]:STRING
   DEF toName[255]:STRING
   DEF subject[255]:STRING
@@ -118,7 +121,6 @@ PROC createMessagePacket(originNode,destNode,originNet,destNet,originZone,destZo
   DEF msgId[10]:STRING
   DEF originStr[100]:STRING
   DEF netInfo[255]:STRING
-  DEF flofh
   
   IF originPoint<>0
     StringF(originStr,'\d:\d/\d.\d',originZone,originNet,originNode,originPoint)
@@ -161,6 +163,8 @@ PROC createMessagePacket(originNode,destNode,originNet,destNet,originZone,destZo
     Close(fh2)
 
     IF netMail
+      ->flag message as private
+      attr:=attr OR 1
       IF (p:=InStr(toName,'@'))>=0
         SetStr(toName,p)
         StrCopy(netInfo,toName+p+1)
@@ -186,6 +190,13 @@ PROC createMessagePacket(originNode,destNode,originNet,destNet,originZone,destZo
             StrCopy(netInfo,netInfo+p+1)
             
             destPoint:=Val(netInfo)
+          ELSEIF (p:=InStr(netInfo,'.'))>0
+            ->extract and remove node info
+            StrCopy(tempStr,netInfo,p)
+            destNode:=Val(tempStr)
+            StrCopy(netInfo,netInfo+p+1)
+            
+            destPoint:=Val(netInfo)
           ELSE
             destNode:=Val(netInfo)
             destPoint:=0
@@ -204,7 +215,7 @@ PROC createMessagePacket(originNode,destNode,originNet,destNet,originZone,destZo
       ENDIF
     ENDIF
   
-    IF (destNode=0) OR (destNet=0)
+    IF (destNode=0) AND (destNet=0)
       Dispose(msgbuf)
       RETURN FALSE
     ENDIF
@@ -321,6 +332,23 @@ PROC createMessagePacket(originNode,destNode,originNet,destNet,originZone,destZo
         StringF(tempStr,'\cMSGID: \s \z\h[8]\b',1,originStr,Val(msgId))
         Write(msgPktFileHandle,tempStr,EstrLen(tempStr))
       ENDIF
+      
+      IF netMail
+        IF (originZone<>destZone)
+          StringF(tempStr,'\cINTL \d:\d/\d \d:\d/\d\b',1,destZone,destNet,destNode,originZone,originNet,originNode)
+          Write(msgPktFileHandle,tempStr,EstrLen(tempStr))
+        ENDIF
+        
+        IF (originPoint>0)
+          StringF(tempStr,'\cFMPT \d\b',1,originPoint)
+          Write(msgPktFileHandle,tempStr,EstrLen(tempStr))
+        ENDIF
+
+        IF (destPoint>0)
+          StringF(tempStr,'\cTOPT \d\b',1,destPoint)
+          Write(msgPktFileHandle,tempStr,EstrLen(tempStr))
+        ENDIF
+      ENDIF
 
       StringF(tempStr,'\cTZUTC: \s\b',1,IF StrLen(tzOffset)=0 THEN '0000' ELSE tzOffset)
       Write(msgPktFileHandle,tempStr,EstrLen(tempStr))
@@ -355,19 +383,25 @@ PROC createMessagePacket(originNode,destNode,originNet,destNet,originZone,destZo
       StrCopy(tempStr,'')
       Write(msgPktFileHandle,tempStr,1)
       
-      flofh:=Open(floFilename,MODE_READWRITE)
-      IF flofh<>0
-        Seek(flofh,0,OFFSET_END)
-        NameFromFH(msgPktFileHandle,tempStr2,255)
-        StringF(tempStr,'^\s\s\n',floPath,FilePart(tempStr2))
-        Write(flofh,tempStr,EstrLen(tempStr))
-        Close(flofh)
-      ENDIF
       
     ENDIF
     Dispose(msgbuf)
   ENDIF
 ENDPROC TRUE
+
+->add a finished packet to the .flo file (once per packet, not once per message)
+PROC addPacketToFlo(floFilename:PTR TO CHAR,pktFilename:PTR TO CHAR)
+  DEF flofh
+  DEF tempStr[255]:STRING
+
+  flofh:=Open(floFilename,MODE_READWRITE)
+  IF flofh<>0
+    Seek(flofh,0,OFFSET_END)
+    StringF(tempStr,'^\s\s\n',floPath,FilePart(pktFilename))
+    Write(flofh,tempStr,EstrLen(tempStr))
+    Close(flofh)
+  ENDIF
+ENDPROC
 
 PROC createEchoMessagesPacket(originNode,destNode,originNet,destNet,originZone,destZone,originPoint,destPoint,attr,cost,packetPass,tearLine:PTR TO CHAR, originLine:PTR TO CHAR,tzOffset:PTR TO CHAR,netMailConf:PTR TO CHAR,floFilename:PTR TO CHAR)
   DEF i,n,fh=0
@@ -378,7 +412,7 @@ PROC createEchoMessagesPacket(originNode,destNode,originNet,destNet,originZone,d
   DEF null[2]:ARRAY OF CHAR
   DEF tempStr[255]:STRING
   DEF msgPacketFilename[255]:STRING
-  DEF netMail,res
+  DEF netMail,res,res1
 
   IF(fBlock:=AllocDosObject(DOS_FIB,NIL))
     FOR i:=0 TO msgBasePaths.count()-1
@@ -395,23 +429,33 @@ PROC createEchoMessagesPacket(originNode,destNode,originNet,destNet,originZone,d
           IF(Examine(fLock,fBlock))
             WHILE(ExNext(fLock,fBlock))
               StringF(msgFile,'\s/\s',msgOutPath,fBlock.filename)
-              
-              IF fh=0
-                n:=getSystemTime()
-                REPEAT
-                  StringF(msgPacketFilename,'\s\z\h[8].PKT',outboundDir,n)
-                  LowerStr(msgPacketFilename)
-                  n++
-                UNTIL FileLength(msgPacketFilename)=-1
+              StrCopy(tempStr,fBlock.filename)
+              UpperStr(tempStr)
+              IF (EndsWith(tempStr,'.BAD')=FALSE)
+                IF fh=0
+                  n:=getSystemTime()
+                  REPEAT
+                    StringF(msgPacketFilename,'\s\z\h[8].PKT',outboundDir,n)
+                    LowerStr(msgPacketFilename)
+                    n++
+                  UNTIL FileLength(msgPacketFilename)=-1
 
-                fh:=Open(msgPacketFilename,MODE_NEWFILE)
-              ENDIF
-              
-              IF fh<>0
-                WriteF('    processing \s\n',msgFile)
-                res:=res OR createMessagePacket(originNode,destNode,originNet,destNet,originZone,destZone,originPoint,destPoint,attr,cost,packetPass,fh,msgFile,confNames.item(i),tearLine,originLine,tzOffset,FALSE,floFilename)
-                SetProtection(msgFile,FIBF_OTR_DELETE)
-                DeleteFile(msgFile)
+                  fh:=Open(msgPacketFilename,MODE_NEWFILE)
+                ENDIF
+                
+                IF fh<>0
+                  WriteF('    processing \s\n',msgFile)
+                  res1:=createMessagePacket(originNode,destNode,originNet,destNet,originZone,destZone,originPoint,destPoint,attr,cost,packetPass,fh,msgFile,confNames.item(i),tearLine,originLine,tzOffset,FALSE,floFilename)                  
+                  res:=res OR res1
+                  IF res1
+                    SetProtection(msgFile,FIBF_OTR_DELETE)
+                    DeleteFile(msgFile)
+                  ELSE
+                    StrCopy(tempStr,msgFile)
+                    StrAdd(tempStr,'.BAD')
+                    Rename(msgFile,tempStr)
+                  ENDIF
+                ENDIF
               ENDIF
             ENDWHILE
           ENDIF
@@ -430,6 +474,12 @@ PROC createEchoMessagesPacket(originNode,destNode,originNet,destNet,originZone,d
       Write(fh,null,2)
     ENDIF
     Close(fh)
+
+    IF res=0
+      DeleteFile(msgPacketFilename)
+    ELSE
+      addPacketToFlo(floFilename,msgPacketFilename)
+    ENDIF
   ENDIF
 ENDPROC
 
@@ -459,30 +509,39 @@ PROC createNetMailMessagesPackets(originNode,originNet,originZone,originPoint,at
           IF(Examine(fLock,fBlock))
             WHILE(ExNext(fLock,fBlock))
               StringF(msgFile,'\s/\s',msgOutPath,fBlock.filename)
-              
-              IF fh=0
-                n:=getSystemTime()
-                REPEAT
-                  StringF(msgPacketFilename,'\s\z\h[8].PKT',outboundDir,n)
-                  LowerStr(msgPacketFilename)
-                  n++
-                UNTIL FileLength(msgPacketFilename)=-1
+              StrCopy(tempStr,fBlock.filename)
+              UpperStr(tempStr)
+              IF (EndsWith(tempStr,'.BAD')=FALSE)
+                IF fh=0
+                  n:=getSystemTime()
+                  REPEAT
+                    StringF(msgPacketFilename,'\s\z\h[8].PKT',outboundDir,n)
+                    LowerStr(msgPacketFilename)
+                    n++
+                  UNTIL FileLength(msgPacketFilename)=-1
 
-                fh:=Open(msgPacketFilename,MODE_NEWFILE)
-              ENDIF
-              
-              IF fh<>0
-                WriteF('    processing \s\n',msgFile)
-                IF createMessagePacket(originNode,0,originNet,0,originZone,0,originPoint,0,attr,cost,packetPass,fh,msgFile,'','','',tzOffset,TRUE,floFilename)
-                  null[0]:=0
-                  null[1]:=0
-                  Write(fh,null,2)
+                  fh:=Open(msgPacketFilename,MODE_NEWFILE)
                 ENDIF
-                Close(fh)
-                fh:=0
-
-                SetProtection(msgFile,FIBF_OTR_DELETE)
-                DeleteFile(msgFile)
+                
+                IF fh<>0
+                  WriteF('    processing \s\n',msgFile)
+                  IF createMessagePacket(originNode,0,originNet,0,originZone,0,originPoint,0,attr,cost,packetPass,fh,msgFile,'','','',tzOffset,TRUE,floFilename)
+                    null[0]:=0
+                    null[1]:=0
+                    Write(fh,null,2)
+                    Close(fh)
+                    addPacketToFlo(floFilename,msgPacketFilename)
+                    SetProtection(msgFile,FIBF_OTR_DELETE)
+                    DeleteFile(msgFile)
+                  ELSE
+                    Close(fh)
+                    StrCopy(tempStr,msgFile)
+                    StrAdd(tempStr,'.BAD')
+                    Rename(msgFile,tempStr)
+                    DeleteFile(msgPacketFilename)
+                  ENDIF
+                  fh:=0
+                ENDIF
               ENDIF
             ENDWHILE
           ENDIF
@@ -952,6 +1011,10 @@ PROC processPackets(scanPath:PTR TO CHAR,netMailConf:PTR TO CHAR)
             IF processPacketFile(packetFilename,netMailConf)
               SetProtection(packetFilename,FIBF_OTR_DELETE)
               DeleteFile(packetFilename)
+            ELSE
+              StrCopy(tempStr,packetFilename)
+              StrAdd(tempStr,'.BAD')
+              Rename(packetFilename,tempStr)
             ENDIF
           ENDIF
         ENDWHILE
@@ -1082,7 +1145,7 @@ PROC main() HANDLE
   
   DEF eof=FALSE
 
-  WriteF('Ami-Express FTN file processor (v1.1) Copyright 2022 Darren Coles\n')
+  WriteF('Ami-Express FTN file processor (v1.2.0) Copyright 2022-2026 Darren Coles\n')
   
   myargs:=[0,0]:LONG
   IF rdargs:=ReadArgs('CFG/A',myargs,NIL)
