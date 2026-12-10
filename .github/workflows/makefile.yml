@@ -20,6 +20,7 @@ jobs:
       - name: run build
         run: |
            vamos -c /usr/amiga/.vamosrc --cwd esource: -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE evo stringlist.e ignorecache showfname
+           vamos -c /usr/amiga/.vamosrc --cwd esource: -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE evo axobjects.e ignorecache showfname
            vamos -l instr:info -c /usr/amiga/.vamosrc --cwd esource: -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE evo ftn.e ignorecache showfname
            #vamos -c /usr/amiga/.vamosrc --cwd esource:axSetupTool -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE make build=release
            #vamos -c /usr/amiga/.vamosrc --cwd esource:axUserEditor -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE make build=release           
