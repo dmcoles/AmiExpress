@@ -17,12 +17,20 @@ jobs:
             password: ${{ secrets.DOCKER_PASSWORD }}
     steps: 
       - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: latest-known
+          require-checksums: true
+          python-version: 3.11
       - name: run build
         run: |
+           uv python install 3.11
+           uv tool install 'amitools[vamos]'
            vamos -c /usr/amiga/.vamosrc --cwd esource: -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE evo stringlist.e ignorecache showfname
            vamos -c /usr/amiga/.vamosrc --cwd esource: -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE evo axconsts.e ignorecache showfname
            vamos -c /usr/amiga/.vamosrc --cwd esource: -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE evo axobjects.e ignorecache showfname
-           vamos -I -l instr:info -c /usr/amiga/.vamosrc --cwd esource: -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE evo ftn.e ignorecache showfname
+           vamos  -c /usr/amiga/.vamosrc --cwd esource: -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE evo ftn.e ignorecache showfname
            #vamos -c /usr/amiga/.vamosrc --cwd esource:axSetupTool -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE make build=release
            #vamos -c /usr/amiga/.vamosrc --cwd esource:axUserEditor -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE make build=release           
 
