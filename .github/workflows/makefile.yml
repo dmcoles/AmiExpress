@@ -27,7 +27,7 @@ jobs:
         run: |
            uv python install 3.11
            uv tool install 'amitools[vamos]'
-           cd esource:
+           cd $GITHUB_WORKSPACE
            vamos -c /usr/amiga/.vamosrc -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE make build=release
            vamos -c /usr/amiga/.vamosrc --cwd esource:axSetupTool -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE make build=release
            vamos -c /usr/amiga/.vamosrc --cwd esource:axUserEditor -V system:/usr/amiga -V esource:$GITHUB_WORKSPACE make build=release           
